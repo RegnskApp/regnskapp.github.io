@@ -1,12 +1,12 @@
 {
-  "last_review_update": "2026-11-15",
+  "last_review_update": "2026-11-22",
   "ratings": {
-    "total_count": 28,
-    "average": 4.79,
+    "total_count": 29,
+    "average": 4.72,
     "stars": {
       "5": 22,
       "4": 6,
-      "3": 0,
+      "3": 1,
       "2": 0,
       "1": 0
     },
@@ -38,6 +38,10 @@
       "France": {
         "total_count": 1,
         "average": 4.0
+      },
+      "Paraguay": {
+        "total_count": 1,
+        "average": 3.0
       }
     }
   },
@@ -138,6 +142,16 @@
       "createdDate": "2026-11-15",
       "territory": "FRA",
       "country_name": "France"
+    },
+    {
+      "id": "00000191-f874-6c03-7382-84d600000000",
+      "rating": 3,
+      "title": "Problemas con la app",
+      "review": "Tuve que reinstalar la aplicación porque no se mantenía abierta",
+      "reviewerNickname": "Abel:()",
+      "createdDate": "2026-11-22",
+      "territory": "PRY",
+      "country_name": "Paraguay"
     }
   ],
   "review_ids": [
@@ -149,6 +163,7 @@
     "00000191-f874-6c02-f811-347300000000",
     "00000191-f874-6c03-1a7c-964200000000",
     "00000191-f874-6c03-5663-ded300000000",
-    "00000191-f874-6c03-71c1-ec3a00000000"
+    "00000191-f874-6c03-71c1-ec3a00000000",
+    "00000191-f874-6c03-7382-84d600000000"
   ]
 }
