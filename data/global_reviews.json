@@ -1,25 +1,25 @@
 {
   "last_updated": "2026-11-28",
-  "total_reviews": 29,
-  "written_reviews": 10,
-  "average_rating": 4.79,
+  "total_reviews": 30,
+  "written_reviews": 11,
+  "average_rating": 4.73,
   "by_rating": {
     "1": 0,
     "2": 0,
-    "3": 0,
+    "3": 1,
     "4": 6,
     "5": 23
   },
   "sources": {
     "app_store": {
-      "last_updated": "2026-11-15",
-      "total_reviews": 28,
-      "written_reviews": 9,
-      "average_rating": 4.79,
+      "last_updated": "2026-11-22",
+      "total_reviews": 29,
+      "written_reviews": 10,
+      "average_rating": 4.72,
       "by_rating": {
         "1": 0,
         "2": 0,
-        "3": 0,
+        "3": 1,
         "4": 6,
         "5": 22
       }
@@ -168,6 +168,19 @@
       "reviewer": "Ramzi.21",
       "country": "France",
       "territory": "FRA",
+      "link": null
+    },
+    {
+      "source": "app_store",
+      "store": "App Store",
+      "id": "00000191-f874-6c03-7382-84d600000000",
+      "date": "2026-11-22",
+      "rating": 3,
+      "title": "Problemas con la app",
+      "text": "Tuve que reinstalar la aplicación porque no se mantenía abierta",
+      "reviewer": "Abel:()",
+      "country": "Paraguay",
+      "territory": "PRY",
       "link": null
     }
   ]
