@@ -1,12 +1,12 @@
 {
-  "total_downloads": 2870,
+  "total_downloads": 2875,
   "countries": 101,
   "last_updated": "2026-11-28",
   "top_10": [
     {
       "country": "United States",
       "code": "us",
-      "downloads": 734
+      "downloads": 735
     },
     {
       "country": "Egypt",
@@ -39,13 +39,13 @@
       "downloads": 63
     },
     {
-      "country": "Germany",
-      "code": "de",
-      "downloads": 52
-    },
-    {
       "country": "Canada",
       "code": "ca",
+      "downloads": 53
+    },
+    {
+      "country": "Germany",
+      "code": "de",
       "downloads": 52
     },
     {
