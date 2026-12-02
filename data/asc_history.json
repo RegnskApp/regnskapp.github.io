@@ -1,6 +1,6 @@
 {
-  "last_data_update": "2026-11-28",
-  "total_units_all_time": 2593,
+  "last_data_update": "2026-12-01",
+  "total_units_all_time": 2597,
   "total_country_downloaded_all_time": 90,
   "total_per_country": {
     "United States": 712,
@@ -14,8 +14,8 @@
     "United Kingdom": 46,
     "India": 38,
     "Italy": 35,
+    "France": 32,
     "Ukraine": 30,
-    "France": 29,
     "Taiwan": 28,
     "Hong Kong": 27,
     "Japan": 26,
@@ -29,9 +29,9 @@
     "Malaysia": 14,
     "Turkey": 14,
     "Iraq": 13,
+    "Mexico": 11,
     "Sweden": 11,
     "Algeria": 11,
-    "Mexico": 10,
     "Philippines": 10,
     "Poland": 9,
     "Korea, Republic of": 9,
@@ -2925,6 +2925,21 @@
       },
       "skipped_units_by_product_type": {
         "3F – Redownload (Universal, excl. tvOS)": 3
+      }
+    },
+    {
+      "report_date": "2026-12-01",
+      "total_units": 4,
+      "sales_by_country": {
+        "MX": 1,
+        "FR": 3
+      },
+      "sales_by_device": {
+        "iPhone": 4
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 5,
+        "7F – Update (Universal, excl. tvOS)": 1
       }
     }
   ]
