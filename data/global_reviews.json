@@ -1,31 +1,31 @@
 {
-  "last_updated": "2026-12-01",
-  "total_reviews": 30,
-  "written_reviews": 11,
-  "average_rating": 4.73,
+  "last_updated": "2026-12-02",
+  "total_reviews": 31,
+  "written_reviews": 12,
+  "average_rating": 4.68,
   "by_rating": {
     "1": 0,
     "2": 0,
-    "3": 1,
+    "3": 2,
     "4": 6,
     "5": 23
   },
   "sources": {
     "app_store": {
-      "last_updated": "2026-11-22",
-      "total_reviews": 29,
-      "written_reviews": 10,
-      "average_rating": 4.72,
+      "last_updated": "2026-11-30",
+      "total_reviews": 30,
+      "written_reviews": 11,
+      "average_rating": 4.67,
       "by_rating": {
         "1": 0,
         "2": 0,
-        "3": 1,
+        "3": 2,
         "4": 6,
         "5": 22
       }
     },
     "play_store": {
-      "last_updated": "2026-12-01",
+      "last_updated": "2026-12-02",
       "total_reviews": 1,
       "written_reviews": 1,
       "average_rating": 5,
@@ -181,6 +181,19 @@
       "reviewer": "Abel:()",
       "country": "Paraguay",
       "territory": "PRY",
+      "link": null
+    },
+    {
+      "source": "app_store",
+      "store": "App Store",
+      "id": "00000191-f874-6c03-7558-7bce00000000",
+      "date": "2026-11-30",
+      "rating": 3,
+      "title": "Good Not Great (Yet)",
+      "text": "I’d like an option to be able to remove the default categories, and have more than one Master balance. \n\nAlso “Credit Card,” is two words (not Creditcard) — would also like to be able to customize this name.",
+      "reviewer": "Nerfroids",
+      "country": "United States",
+      "territory": "USA",
       "link": null
     }
   ]
