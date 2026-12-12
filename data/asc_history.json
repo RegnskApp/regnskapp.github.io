@@ -1,25 +1,25 @@
 {
   "last_data_update": "2026-12-11",
-  "total_units_all_time": 2622,
+  "total_units_all_time": 2629,
   "total_country_downloaded_all_time": 90,
   "total_per_country": {
-    "United States": 716,
+    "United States": 717,
     "Egypt": 616,
     "China mainland": 162,
-    "Norway": 118,
+    "Norway": 119,
     "Saudi Arabia": 111,
     "United Arab Emirates": 61,
-    "Germany": 50,
+    "Germany": 51,
     "Canada": 49,
     "United Kingdom": 47,
     "India": 41,
     "Italy": 36,
     "France": 36,
     "Ukraine": 32,
-    "Taiwan": 28,
+    "Taiwan": 29,
     "Japan": 27,
+    "Spain": 27,
     "Hong Kong": 27,
-    "Spain": 26,
     "Singapore": 26,
     "Australia": 24,
     "Netherlands": 24,
@@ -33,7 +33,7 @@
     "Sweden": 12,
     "Algeria": 11,
     "Philippines": 10,
-    "Poland": 9,
+    "Poland": 10,
     "Korea, Republic of": 9,
     "Qatar": 9,
     "Jordan": 9,
@@ -71,6 +71,7 @@
     "Honduras": 2,
     "Peru": 2,
     "Senegal": 2,
+    "PY": 2,
     "Armenia": 1,
     "Botswana": 1,
     "Estonia": 1,
@@ -91,7 +92,6 @@
     "Panama": 1,
     "BA": 1,
     "MV": 1,
-    "PY": 1,
     "MD": 1
   },
   "days": [
@@ -290,6 +290,20 @@
       }
     },
     {
+      "report_date": "2026-03-15",
+      "total_units": 1,
+      "sales_by_country": {
+        "NO": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 3,
+        "7F – Update (Universal, excl. tvOS)": 1
+      }
+    },
+    {
       "report_date": "2026-03-17",
       "total_units": 0,
       "sales_by_country": {},
@@ -384,6 +398,15 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 107,
         "3F – Redownload (Universal, excl. tvOS)": 2
+      }
+    },
+    {
+      "report_date": "2026-03-27",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 8
       }
     },
     {
@@ -636,6 +659,16 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 1,
         "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-04-07",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 116,
+        "3F – Redownload (Universal, excl. tvOS)": 5
       }
     },
     {
@@ -1622,6 +1655,20 @@
       }
     },
     {
+      "report_date": "2026-07-09",
+      "total_units": 1,
+      "sales_by_country": {
+        "TW": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 1,
+        "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
       "report_date": "2026-07-10",
       "total_units": 1,
       "sales_by_country": {
@@ -1695,6 +1742,13 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 1
       }
+    },
+    {
+      "report_date": "2026-07-16",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {}
     },
     {
       "report_date": "2026-07-17",
@@ -1998,6 +2052,16 @@
       }
     },
     {
+      "report_date": "2026-08-14",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 444,
+        "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
       "report_date": "2026-08-15",
       "total_units": 0,
       "sales_by_country": {},
@@ -2135,6 +2199,19 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 5,
         "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-08-26",
+      "total_units": 1,
+      "sales_by_country": {
+        "ES": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 6
       }
     },
     {
@@ -2379,6 +2456,16 @@
       }
     },
     {
+      "report_date": "2026-09-18",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {
+        "7F – Update (Universal, excl. tvOS)": 3,
+        "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
       "report_date": "2026-09-19",
       "total_units": 3,
       "sales_by_country": {
@@ -2483,6 +2570,15 @@
       },
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 2,
+        "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-09-27",
+      "total_units": 0,
+      "sales_by_country": {},
+      "sales_by_device": {},
+      "skipped_units_by_product_type": {
         "3F – Redownload (Universal, excl. tvOS)": 1
       }
     },
@@ -2812,6 +2908,19 @@
       "skipped_units_by_product_type": {
         "3F – Redownload (Universal, excl. tvOS)": 5
       }
+    },
+    {
+      "report_date": "2026-11-01",
+      "total_units": 3,
+      "sales_by_country": {
+        "PY": 1,
+        "DE": 1,
+        "PL": 1
+      },
+      "sales_by_device": {
+        "iPhone": 3
+      },
+      "skipped_units_by_product_type": {}
     },
     {
       "report_date": "2026-11-02",
@@ -3168,6 +3277,20 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 1,
         "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-12-05",
+      "total_units": 1,
+      "sales_by_country": {
+        "US": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 1,
+        "7F – Update (Universal, excl. tvOS)": 1
       }
     },
     {

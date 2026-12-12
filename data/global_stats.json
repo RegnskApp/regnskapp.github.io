@@ -1,12 +1,12 @@
 {
-  "total_downloads": 2915,
+  "total_downloads": 2922,
   "countries": 102,
   "last_updated": "2026-12-12",
   "top_10": [
     {
       "country": "United States",
       "code": "us",
-      "downloads": 741
+      "downloads": 742
     },
     {
       "country": "Egypt",
@@ -21,7 +21,7 @@
     {
       "country": "Norway",
       "code": "no",
-      "downloads": 134
+      "downloads": 135
     },
     {
       "country": "Saudi Arabia",
@@ -39,6 +39,11 @@
       "downloads": 65
     },
     {
+      "country": "Germany",
+      "code": "de",
+      "downloads": 54
+    },
+    {
       "country": "Canada",
       "code": "ca",
       "downloads": 54
@@ -47,11 +52,6 @@
       "country": "United Kingdom",
       "code": "gb",
       "downloads": 54
-    },
-    {
-      "country": "Germany",
-      "code": "de",
-      "downloads": 53
     }
   ]
 }
