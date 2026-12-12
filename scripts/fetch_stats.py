@@ -295,17 +295,13 @@ def fetch_report(session, day):
     return parse_report(day, raw.decode("utf-8-sig"))
 
 
-class NegativeUnits(ValueError):
-    """Hold the entire date for review without rejecting other daily reports."""
-
-
 def parse_report(day, sales_report_text):
     total_units_today = 0
     downloads_by_country_code = {}
     downloads_by_device = {}
 
     skipped_readable = {}
-    negative_rows = []
+    ignored_negative_rows = 0
 
     tsv_io = StringIO(sales_report_text)
     reader = csv.DictReader(tsv_io, delimiter="\t")
@@ -324,28 +320,28 @@ def parse_report(day, sales_report_text):
         product_type = (row.get("Product Type Identifier") or "").strip()
         units = int(row["Units"])
 
-        country_code = (row.get("Country Code") or "").strip() or "UNKNOWN"
-        device = (row.get("Device") or "").strip() or "UNKNOWN"
-
+        # Measure gross first-time downloads. A refund does not undo the download.
         if units < 0:
-            negative_rows.append(units)
+            ignored_negative_rows += 1
             continue
-
-        # Count only downloads/app units
+        if units == 0:
+            continue
         if product_type in DOWNLOAD_PRODUCT_TYPES:
+            country_code = (row.get("Country Code") or "").strip() or "UNKNOWN"
+            device = (row.get("Device") or "").strip() or "UNKNOWN"
             total_units_today += units
             downloads_by_country_code[country_code] = downloads_by_country_code.get(country_code, 0) + units
             downloads_by_device[device] = downloads_by_device.get(device, 0) + units
         else:
-            if units != 0:
-                key = label_product_type(product_type)
-                skipped_readable[key] = skipped_readable.get(key, 0) + units
+            key = label_product_type(product_type)
+            skipped_readable[key] = skipped_readable.get(key, 0) + units
 
     if not found_rows:
         raise ValueError(f"Empty sales report on {day}")
 
-    if negative_rows:
-        raise NegativeUnits(f"{len(negative_rows)} negative row(s), sum {sum(negative_rows)}")
+    if ignored_negative_rows:
+        print(f"{day}: ignored {ignored_negative_rows} negative row(s), "
+              f"retained {total_units_today} first-time downloads")
 
     # Integrity check: totals must match breakdown sums
     sum_by_country = sum(int(v) for v in downloads_by_country_code.values())
@@ -403,7 +399,6 @@ def main():
     checked = 0
     unavailable = 0
     added = 0
-    held = []
     errors = []
     with requests.Session() as session:
         retry = Retry(total=2, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504],
@@ -413,11 +408,6 @@ def main():
             checked += 1
             try:
                 entry = fetch_report(session, day)
-            except NegativeUnits as error:
-                held.append(day)
-                print(f"::warning::Apple report {day} held for review ({error}). "
-                      "No data recorded for this date.")
-                continue
             except (ValueError, RuntimeError, OSError, EOFError, csv.Error) as error:
                 print(f"::error::Sales report {day}: {error}")
                 errors.append(day)
@@ -436,15 +426,13 @@ def main():
             json.dump(history, f, indent=2, ensure_ascii=False)
         os.replace(HISTORY + ".tmp", HISTORY)
     print(f"Checked {checked}/{len(dates)} candidate dates. Added {added} reports. "
-          f"No report: {unavailable}. Held: {len(held)}. Total: {history['total_units_all_time']}")
+          f"No report: {unavailable}. Total: {history['total_units_all_time']}")
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             print("### App Store Connect", file=out)
             print(f"Checked {checked}/{len(dates)} dates · Imported {added} · "
-                  f"No report {unavailable} · Held {len(held)} · Errors {len(errors)}", file=out)
-            print(f"\nTotal first-time downloads: **{history['total_units_all_time']}**", file=out)
-            if held:
-                print("\n**Excluded due to negative units:** " + ", ".join(held), file=out)
+                  f"No report {unavailable} · Errors {len(errors)}", file=out)
+            print(f"\nFirst-time downloads (refunds excluded from calculation): **{history['total_units_all_time']}**", file=out)
             if errors:
                 print("\n**Errors:** " + ", ".join(errors), file=out)
     if errors:
