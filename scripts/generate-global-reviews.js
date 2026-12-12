@@ -1,11 +1,5 @@
 const fs = require("fs");
 
-async function fetchJSON(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url}`);
-  return res.json();
-}
-
 function formatDate(dateString) {
   if (!dateString) return null;
 
@@ -96,13 +90,10 @@ function normalizePlayStoreReviews(reviews) {
 
 (async () => {
   try {
-    const ascUrl = "https://balancetrackr.com/data/asc_reviews.json";
-    const playUrl = "https://balancetrackr.com/data/play_store_reviews.json";
+    // Use one repository snapshot even if Pages is still deploying.
+    const ascData = JSON.parse(fs.readFileSync("data/asc_reviews.json", "utf8"));
+    const playData = JSON.parse(fs.readFileSync("data/play_store_reviews.json", "utf8"));
 
-    const [ascData, playData] = await Promise.all([
-      fetchJSON(ascUrl),
-      fetchJSON(playUrl)
-    ]);
 
     const combinedStars = getStarsObject();
 

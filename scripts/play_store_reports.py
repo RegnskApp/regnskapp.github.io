@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import pandas as pd
 from datetime import datetime, timezone
@@ -131,7 +132,10 @@ bucket = client.bucket(BUCKET_NAME)
 # HENT ALLE FILER
 # =========================
 blobs = list(bucket.list_blobs(prefix=PREFIX))
-country_files = [b for b in blobs if "country.csv" in b.name]
+pattern = re.compile(r"stats/installs/installs_com\.balancetrackr\.app_[0-9]{6}_country\.csv")
+country_files = [b for b in blobs if pattern.fullmatch(b.name)]
+if not country_files:
+    raise ValueError("Missing BalanceTrackr country reports")
 
 print(f"Fant {len(country_files)} filer")
 
@@ -150,6 +154,8 @@ for blob in country_files:
     df.columns = [c.strip() for c in df.columns]
 
     # Kun relevante kolonner
+    if "Package Name" in df.columns:
+        df = df.loc[df["Package Name"] == "com.balancetrackr.app"]
     df = df[["Country", "Daily Device Installs"]]
 
     all_data.append(df)
@@ -158,6 +164,8 @@ for blob in country_files:
 # KOMBINER DATA
 # =========================
 df_all = pd.concat(all_data)
+if df_all.empty or df_all["Daily Device Installs"].isna().any():
+    raise ValueError("Empty or incomplete Google Play installation data")
 
 # Numerisk trygghet
 df_all["Daily Device Installs"] = pd.to_numeric(df_all["Daily Device Installs"])

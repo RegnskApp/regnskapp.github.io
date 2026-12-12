@@ -247,179 +247,193 @@ def create_token():
         headers={"kid": KEY_ID},
     )
 
-headers = {"Authorization": f"Bearer {create_token()}"}
+HISTORY = "data/asc_history.json"
+APP_ID = "6743946348"
 
-# =========================
-# DATE (YESTERDAY)
-# =========================
-yesterday = (datetime.date.today() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
-# =========================
-# HISTORIKK-FIL
-# =========================
-history_file = "data/asc_history.json"
-os.makedirs("data", exist_ok=True)
+def pending_dates(days, today):
+    """Check the last seven dates, then cycle through older gaps without starving them."""
+    recorded = [datetime.date.fromisoformat(row["report_date"]) for row in days]
+    seen = set(recorded)
+    if not seen or len(seen) != len(recorded):
+        raise ValueError("Expected a non-empty history with unique dates")
+    start = max(min(seen), today - datetime.timedelta(days=365))
+    missing = [today - datetime.timedelta(days=n) for n in range(1, (today-start).days+1)
+               if today - datetime.timedelta(days=n) not in seen]
+    recent = [day for day in missing if (today-day).days <= 7]
+    older = [day for day in missing if (today-day).days > 7]
+    # Check each older gap once per week. There may be no report for a day without sales.
+    return [day.isoformat() for day in recent + older if
+            (today-day).days <= 7 or day.weekday() == today.weekday()]
 
-try:
-    with open(history_file, "r", encoding="utf-8") as f:
-        history = json.load(f)
-except FileNotFoundError:
-    history = {
-        "last_data_update": "",
-        "total_units_all_time": BASELINE_TOTAL_UNITS_ALL_TIME,
-        "total_country_downloaded_all_time": len([k for k, v in BASELINE_TOTAL_PER_COUNTRY.items() if int(v) > 0]),
-        "total_per_country": dict(sorted(BASELINE_TOTAL_PER_COUNTRY.items(), key=lambda x: -x[1])),
-        "days": []
+
+def fetch_report(session, day):
+    response = session.get(
+        "https://api.appstoreconnect.apple.com/v1/salesReports",
+        headers={"Authorization": f"Bearer {create_token()}"},
+        params={
+            "filter[reportDate]": day,
+            "filter[reportType]": "SALES",
+            "filter[frequency]": "DAILY",
+            "filter[reportSubType]": "SUMMARY",
+            "filter[vendorNumber]": VENDOR_NUMBER,
+        },
+        timeout=(10, 40),
+    )
+    if response.status_code == 404 and "report is not available" in response.text.lower():
+        print(f"Report unavailable for {day}. Leaving this date open for a later run.")
+        return None
+    if response.status_code != 200:
+        raise RuntimeError(f"Sales report {day}: HTTP {response.status_code}")
+    raw = response.content
+    if raw.startswith(b"\x1f\x8b"):
+        raw = gzip.decompress(raw)
+    return parse_report(day, raw.decode("utf-8-sig"))
+
+
+def parse_report(day, sales_report_text):
+    total_units_today = 0
+    downloads_by_country_code = {}
+    downloads_by_device = {}
+
+    skipped_readable = {}
+    negative_rows = []
+
+    tsv_io = StringIO(sales_report_text)
+    reader = csv.DictReader(tsv_io, delimiter="\t")
+    required = {"Product Type Identifier", "Units", "Country Code", "Device", "Apple Identifier"}
+    if not required.issubset(reader.fieldnames or []):
+        raise ValueError(f"Unexpected columns for {day}")
+
+    found_rows = False
+    for row in reader:
+        found_rows = True
+        if (row.get("Apple Identifier") or "").strip() != APP_ID:
+            continue
+        report_date = (row.get("Begin Date") or "").strip()
+        if report_date and report_date != day and datetime.datetime.strptime(report_date, "%m/%d/%Y").date().isoformat() != day:
+            raise ValueError(f"Wrong report date for {day}")
+        product_type = (row.get("Product Type Identifier") or "").strip()
+        units = int(row["Units"])
+
+        country_code = (row.get("Country Code") or "").strip() or "UNKNOWN"
+        device = (row.get("Device") or "").strip() or "UNKNOWN"
+
+        # Integrity check: abort on ANY negative units
+        if units < 0:
+            negative_rows.append({
+                "product_type": product_type,
+                "units": units,
+                "country_code": country_code,
+                "device": device,
+                "title": (row.get("Title") or "").strip(),
+                "sku": (row.get("SKU") or "").strip(),
+            })
+            continue
+
+        # Count only downloads/app units
+        if product_type in DOWNLOAD_PRODUCT_TYPES:
+            total_units_today += units
+            downloads_by_country_code[country_code] = downloads_by_country_code.get(country_code, 0) + units
+            downloads_by_device[device] = downloads_by_device.get(device, 0) + units
+        else:
+            if units != 0:
+                key = label_product_type(product_type)
+                skipped_readable[key] = skipped_readable.get(key, 0) + units
+
+    if not found_rows:
+        raise ValueError(f"Empty sales report on {day}")
+
+    # Reject negative units for this date
+    if negative_rows:
+        print("INTEGRITY CHECK FAILED: Negative units found in report. No update written.")
+        for r in negative_rows:
+            print(
+                f"  product_type={r['product_type'] or 'BLANK'} units={r['units']} "
+                f"country={r['country_code']} device={r['device']} title={r['title']} sku={r['sku']}"
+            )
+        raise ValueError(f"Negative units on {day}")
+
+    # Integrity check: totals must match breakdown sums
+    sum_by_country = sum(int(v) for v in downloads_by_country_code.values())
+    sum_by_device = sum(int(v) for v in downloads_by_device.values())
+    if total_units_today != sum_by_country or total_units_today != sum_by_device:
+        print("INTEGRITY CHECK FAILED: Totals do not match breakdown sums. No update written.")
+        print(f"  total_units_today={total_units_today}")
+        print(f"  sum_by_country={sum_by_country}")
+        print(f"  sum_by_device={sum_by_device}")
+        raise ValueError(f"Invalid breakdown on {day}")
+
+    # =========================
+    # DAGENS ENTRY
+    # =========================
+    return {
+        "report_date": day,
+        "total_units": total_units_today,
+        "sales_by_country": downloads_by_country_code,
+        "sales_by_device": downloads_by_device,
+        "skipped_units_by_product_type": dict(sorted(skipped_readable.items(), key=lambda x: -abs(x[1]))),
     }
 
-history.setdefault("days", [])
-history.setdefault("total_per_country", {})
-history.setdefault("total_units_all_time", BASELINE_TOTAL_UNITS_ALL_TIME)
-history.setdefault("total_country_downloaded_all_time", 0)
-history.setdefault("last_data_update", "")
 
-# =========================
-# HOPP OVER DAGEN HVIS DEN ALLEREDE ER REGISTRERT
-# =========================
-if any(d.get("report_date") == yesterday for d in history["days"]):
-    print(f"Data for {yesterday} er allerede registrert. Ingen oppdatering gjort.")
-    raise SystemExit(0)
 
-# =========================
-# FETCH SALES REPORT (YESTERDAY)
-# =========================
-sales_response = requests.get(
-    "https://api.appstoreconnect.apple.com/v1/salesReports",
-    headers=headers,
-    params={
-        "filter[reportDate]": yesterday,
-        "filter[reportType]": "SALES",
-        "filter[frequency]": "DAILY",
-        "filter[reportSubType]": "SUMMARY",
-        "filter[vendorNumber]": VENDOR_NUMBER,
-    },
-)
+def recalculate(history):
+    sum_days_units = sum(int(d.get("total_units", 0)) for d in history["days"])
+    history["total_units_all_time"] = BASELINE_TOTAL_UNITS_ALL_TIME + sum_days_units
 
-if sales_response.status_code != 200:
-    raise Exception(f"Sales API HTTP error {sales_response.status_code}:\n{sales_response.text}")
+    # Per country: baseline + sum(days.sales_by_country)
+    total_per_country = dict(BASELINE_TOTAL_PER_COUNTRY)  # copy
+    for d in history["days"]:
+        per_cc = d.get("sales_by_country", {}) or {}
+        for cc, units in per_cc.items():
+            country_name = COUNTRY_CODES.get(cc, cc)
+            total_per_country[country_name] = total_per_country.get(country_name, 0) + int(units)
 
-content_type = (sales_response.headers.get("Content-Type", "") or "").lower()
-if "gzip" in content_type or sales_response.content[:2] == b"\x1f\x8b":
-    sales_report_text = gzip.decompress(sales_response.content).decode("utf-8")
-else:
-    raise Exception(f"Sales API returned non-gzip response:\n{sales_response.text}")
+    history["total_per_country"] = dict(sorted(total_per_country.items(), key=lambda x: -x[1]))
 
-# =========================
-# PARSE SALES TSV
-# =========================
-def parse_units(value) -> int:
-    try:
-        return int(float(value))
-    except (TypeError, ValueError):
-        return 0
+    # NEW: number of countries with at least 1 download
+    history["total_country_downloaded_all_time"] = sum(1 for _, v in history["total_per_country"].items() if int(v) > 0)
 
-total_units_today = 0
-downloads_by_country_code = {}
-downloads_by_device = {}
+    history["days"].sort(key=lambda d: d["report_date"])
+    history["last_data_update"] = history["days"][-1]["report_date"]
 
-skipped_readable = {}
-negative_rows = []
 
-tsv_io = StringIO(sales_report_text)
-reader = csv.DictReader(tsv_io, delimiter="\t")
+def main():
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
 
-for row in reader:
-    product_type = (row.get("Product Type Identifier") or "").strip()
-    units = parse_units(row.get("Units"))
+    with open(HISTORY, encoding="utf-8") as f:
+        history = json.load(f)
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    dates = pending_dates(history["days"], today)
+    added = 0
+    errors = []
+    with requests.Session() as session:
+        retry = Retry(total=2, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504],
+                      allowed_methods={"GET"}, raise_on_status=False)
+        session.mount("https://", HTTPAdapter(max_retries=retry))
+        for day in dates:
+            try:
+                entry = fetch_report(session, day)
+            except (ValueError, RuntimeError, OSError, EOFError, csv.Error) as error:
+                print(f"::error::Sales report {day}: {error}")
+                errors.append(day)
+                if isinstance(error, (RuntimeError, requests.RequestException)):
+                    break
+                continue
+            if entry is not None:
+                history["days"].append(entry)
+                added += 1
+                print(f"{day}: {entry['total_units']} downloads")
+    if added:
+        recalculate(history)
+        with open(HISTORY + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(history, f, indent=2, ensure_ascii=False)
+        os.replace(HISTORY + ".tmp", HISTORY)
+    print(f"Checked {len(dates)} candidates. Added {added} reports. Total: {history['total_units_all_time']}")
+    if errors:
+        raise SystemExit(1)
 
-    country_code = (row.get("Country Code") or "").strip() or "UNKNOWN"
-    device = (row.get("Device") or "").strip() or "UNKNOWN"
 
-    # Integrity check: abort on ANY negative units
-    if units < 0:
-        negative_rows.append({
-            "product_type": product_type,
-            "units": units,
-            "country_code": country_code,
-            "device": device,
-            "title": (row.get("Title") or "").strip(),
-            "sku": (row.get("SKU") or "").strip(),
-        })
-        continue
-
-    # Count only downloads/app units
-    if product_type in DOWNLOAD_PRODUCT_TYPES:
-        total_units_today += units
-        downloads_by_country_code[country_code] = downloads_by_country_code.get(country_code, 0) + units
-        downloads_by_device[device] = downloads_by_device.get(device, 0) + units
-    else:
-        if units != 0:
-            key = label_product_type(product_type)
-            skipped_readable[key] = skipped_readable.get(key, 0) + units
-
-# Abort without writing JSON if negative units exist
-if negative_rows:
-    print("INTEGRITY CHECK FAILED: Negative units found in report. No update written.")
-    for r in negative_rows:
-        print(
-            f"  product_type={r['product_type'] or 'BLANK'} units={r['units']} "
-            f"country={r['country_code']} device={r['device']} title={r['title']} sku={r['sku']}"
-        )
-    raise SystemExit(2)
-
-# Integrity check: totals must match breakdown sums
-sum_by_country = sum(int(v) for v in downloads_by_country_code.values())
-sum_by_device = sum(int(v) for v in downloads_by_device.values())
-if total_units_today != sum_by_country or total_units_today != sum_by_device:
-    print("INTEGRITY CHECK FAILED: Totals do not match breakdown sums. No update written.")
-    print(f"  total_units_today={total_units_today}")
-    print(f"  sum_by_country={sum_by_country}")
-    print(f"  sum_by_device={sum_by_device}")
-    raise SystemExit(3)
-
-# =========================
-# DAGENS ENTRY
-# =========================
-day_entry = {
-    "report_date": yesterday,
-    "total_units": total_units_today,
-    "sales_by_country": downloads_by_country_code,
-    "sales_by_device": downloads_by_device,
-    "skipped_units_by_product_type": dict(sorted(skipped_readable.items(), key=lambda x: -abs(x[1]))),
-}
-history["days"].append(day_entry)
-
-# =========================
-# REBEREGN TOTALER (baseline + sum(days))
-# =========================
-sum_days_units = sum(int(d.get("total_units", 0)) for d in history["days"])
-history["total_units_all_time"] = BASELINE_TOTAL_UNITS_ALL_TIME + sum_days_units
-
-# Per country: baseline + sum(days.sales_by_country)
-total_per_country = dict(BASELINE_TOTAL_PER_COUNTRY)  # copy
-for d in history["days"]:
-    per_cc = d.get("sales_by_country", {}) or {}
-    for cc, units in per_cc.items():
-        country_name = COUNTRY_CODES.get(cc, cc)
-        total_per_country[country_name] = total_per_country.get(country_name, 0) + int(units)
-
-history["total_per_country"] = dict(sorted(total_per_country.items(), key=lambda x: -x[1]))
-
-# NEW: number of countries with at least 1 download
-history["total_country_downloaded_all_time"] = sum(1 for _, v in history["total_per_country"].items() if int(v) > 0)
-
-# =========================
-# SKRIV FIL
-# =========================
-history["last_data_update"] = yesterday
-
-with open(history_file, "w", encoding="utf-8") as f:
-    json.dump(history, f, indent=2, ensure_ascii=False)
-
-print(f"ASC history updated: {total_units_today} downloads added for {yesterday}")
-print(f"Total downloads all time (baseline + days): {history['total_units_all_time']}")
-print(f"Countries downloaded all time: {history['total_country_downloaded_all_time']}")
-if skipped_readable:
-    print("Filtered out units (non-download product types):")
-    for k, v in sorted(skipped_readable.items(), key=lambda x: -abs(x[1])):
-        print(f"  {k}: {v}")
+if __name__ == "__main__":
+    main()

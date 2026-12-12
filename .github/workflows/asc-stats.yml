@@ -2,12 +2,17 @@ name: ASC Daily Stats
 
 on:
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "37 18,23 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: asc-daily-stats
+  cancel-in-progress: false
 
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +25,7 @@ jobs:
 
       # Hent nedlastingsstatistikk
       - name: Fetch stats
+        id: stats
         env:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -29,6 +35,8 @@ jobs:
 
       # Hent reviews / ratings
       - name: Fetch reviews
+        id: reviews
+        if: ${{ !cancelled() && steps.stats.outcome != 'skipped' }}
         env:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -37,9 +45,22 @@ jobs:
         run: python scripts/fetch_reviews.py
 
       - name: Commit JSON
+        if: ${{ !cancelled() && steps.stats.outcome != 'skipped' }}
+        env:
+          REVIEW_RESULT: ${{ steps.reviews.outcome }}
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/asc_history.json data/asc_reviews.json
-          git commit -m "Daily ASC stats & reviews" || echo "No changes"
-          git push
+          # Stats are written atomically, even when only some dates succeeded.
+          git add data/asc_history.json
+          if [ "$REVIEW_RESULT" = success ]; then
+            git add data/asc_reviews.json
+          else
+            git restore data/asc_reviews.json
+          fi
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Daily ASC stats & reviews"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
