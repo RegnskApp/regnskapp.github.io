@@ -1,24 +1,24 @@
 {
-  "last_data_update": "2026-12-04",
-  "total_units_all_time": 2599,
+  "last_data_update": "2026-12-11",
+  "total_units_all_time": 2608,
   "total_country_downloaded_all_time": 90,
   "total_per_country": {
-    "United States": 712,
+    "United States": 713,
     "Egypt": 616,
     "China mainland": 162,
     "Norway": 117,
     "Saudi Arabia": 111,
     "United Arab Emirates": 61,
-    "Germany": 49,
+    "Germany": 50,
     "Canada": 48,
-    "United Kingdom": 46,
-    "India": 38,
+    "United Kingdom": 47,
+    "India": 40,
     "Italy": 35,
-    "France": 34,
+    "France": 35,
     "Ukraine": 30,
     "Taiwan": 28,
+    "Japan": 27,
     "Hong Kong": 27,
-    "Japan": 26,
     "Spain": 26,
     "Singapore": 26,
     "Australia": 24,
@@ -29,7 +29,7 @@
     "Malaysia": 14,
     "Turkey": 14,
     "Iraq": 13,
-    "Mexico": 11,
+    "Mexico": 12,
     "Sweden": 11,
     "Algeria": 11,
     "Philippines": 10,
@@ -45,11 +45,11 @@
     "Oman": 7,
     "Tunisia": 7,
     "Yemen": 7,
+    "Denmark": 6,
     "Ireland": 6,
     "Vietnam": 6,
     "Austria": 5,
     "Portugal": 5,
-    "Denmark": 5,
     "South Africa": 5,
     "Cyprus": 5,
     "Bulgaria": 4,
@@ -2964,6 +2964,81 @@
       "skipped_units_by_product_type": {
         "7F – Update (Universal, excl. tvOS)": 1,
         "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-12-06",
+      "total_units": 2,
+      "sales_by_country": {
+        "MX": 1,
+        "DK": 1
+      },
+      "sales_by_device": {
+        "iPhone": 2
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 1
+      }
+    },
+    {
+      "report_date": "2026-12-07",
+      "total_units": 2,
+      "sales_by_country": {
+        "GB": 1,
+        "US": 1
+      },
+      "sales_by_device": {
+        "iPhone": 2
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 2
+      }
+    },
+    {
+      "report_date": "2026-12-08",
+      "total_units": 2,
+      "sales_by_country": {
+        "DE": 1,
+        "IN": 1
+      },
+      "sales_by_device": {
+        "iPhone": 2
+      },
+      "skipped_units_by_product_type": {}
+    },
+    {
+      "report_date": "2026-12-09",
+      "total_units": 1,
+      "sales_by_country": {
+        "IN": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {}
+    },
+    {
+      "report_date": "2026-12-10",
+      "total_units": 1,
+      "sales_by_country": {
+        "FR": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {}
+    },
+    {
+      "report_date": "2026-12-11",
+      "total_units": 1,
+      "sales_by_country": {
+        "JP": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 2
       }
     }
   ]
