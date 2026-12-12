@@ -169,6 +169,8 @@ if df_all.empty or df_all["Daily Device Installs"].isna().any():
 
 # Numerisk trygghet
 df_all["Daily Device Installs"] = pd.to_numeric(df_all["Daily Device Installs"])
+# Utelat korreksjoner før summering, slik at nedlastinger beholdes.
+df_all = df_all.loc[df_all["Daily Device Installs"] > 0]
 
 # =========================
 # SUMMER PER LAND
