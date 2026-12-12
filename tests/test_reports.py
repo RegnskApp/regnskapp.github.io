@@ -32,6 +32,10 @@ class Reports(unittest.TestCase):
         self.assertIn("2026-03-10", gaps)
         self.assertIn("2026-12-05", gaps)
         self.assertNotIn("2026-12-04", gaps)
+        all_dates = stats.pending_dates(existing, today, backfill=True)
+        self.assertIn("2026-03-10", all_dates)
+        self.assertNotIn("2026-12-04", all_dates)
+        self.assertEqual(len(all_dates), len(set(all_dates)))
         with self.assertRaises(ValueError):
             stats.pending_dates(existing+existing, today)
 
@@ -42,6 +46,11 @@ class Reports(unittest.TestCase):
         response.status_code = 404
         response.text = "Report is not available yet."
         self.assertIsNone(stats.fetch_report(session,"2026-12-05"))
+        response.text = json.dumps({"errors": [{
+            "status": "404", "code": "NOT_FOUND",
+            "detail": "There were no sales for the date specified.",
+        }]})
+        self.assertIsNone(stats.fetch_report(session,"2026-11-14"))
         response.text = "Not found"
         for status in (401,403,404,500):
             response.status_code = status
@@ -55,7 +64,14 @@ class Reports(unittest.TestCase):
         self.assertRaises(ValueError,stats.parse_report,"2026-12-06",TEST_REPORT)
         self.assertRaises(ValueError,stats.parse_report,"2026-12-05","bad")
 
-    def test_backfill_once(self):
+    def test_negative_units_hold_whole_date(self):
+        mixed = TEST_REPORT + "1F\t-1\tFR\tiPhone\t6743946348\t12/05/2026\n"
+        with self.assertRaises(stats.NegativeUnits):
+            stats.parse_report("2026-12-05", mixed)
+
+    @patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""})
+    @patch("builtins.print")
+    def test_backfill_once(self, log):
         history = json.loads((ROOT/"data/asc_history.json").read_text())
         original = copy.deepcopy(history)
         stats.recalculate(history)
@@ -65,18 +81,24 @@ class Reports(unittest.TestCase):
             days = [{"report_date":"2026-12-03","total_units":0},
                     {"report_date":"2026-12-06","total_units":0}]
             path.write_text(json.dumps({"days":days}))
-            def report(session,day):
-                return stats.parse_report(day,TEST_REPORT) if day=="2026-12-05" else None
+            def report(session, day):
+                if day == "2026-12-05":
+                    raise stats.NegativeUnits("1 negative row")
+                if day == "2026-12-04":
+                    return stats.parse_report(day, TEST_REPORT.replace("12/05/", "12/04/"))
+                return None
             class Day(datetime.datetime):
                 @classmethod
                 def now(cls, tz=None):
                     return cls(2026,12,7,tzinfo=tz)
             with patch.object(stats,"HISTORY",str(path)), patch.object(stats,"fetch_report",report), patch.object(datetime,"datetime",Day):
                 stats.main()
+                self.assertTrue(any("::warning::" in str(call) for call in log.call_args_list))
                 first = path.read_bytes()
                 stats.main()
                 self.assertEqual(first,path.read_bytes())
                 saved=json.loads(first)
-                self.assertEqual(len(saved["days"]),3)
+                self.assertEqual([d["report_date"] for d in saved["days"]],
+                                 ["2026-12-03", "2026-12-04", "2026-12-06"])
                 self.assertEqual(saved["total_units_all_time"],stats.BASELINE_TOTAL_UNITS_ALL_TIME+2)
                 self.assertEqual(saved["last_data_update"],"2026-12-06")

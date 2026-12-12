@@ -4,6 +4,14 @@ on:
   schedule:
     - cron: "37 18,23 * * *"
   workflow_dispatch:
+  # Validate a deployed importer against Apple. Data-only pushes never retrigger it.
+  push:
+    branches: [main]
+    paths:
+      - scripts/fetch_stats.py
+
+permissions:
+  contents: write
 
 concurrency:
   group: asc-daily-stats
@@ -23,10 +31,14 @@ jobs:
 
       - run: pip install requests pyjwt cryptography
 
+      - name: Test report parsing and history before contacting Apple
+        run: python -m unittest discover -s tests -p test_reports.py
+
       # Hent nedlastingsstatistikk
       - name: Fetch stats
         id: stats
         env:
+          ASC_BACKFILL: ${{ github.event_name != 'schedule' }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
@@ -44,15 +56,26 @@ jobs:
           ASC_VENDOR_NUMBER: ${{ secrets.ASC_VENDOR_NUMBER }}
         run: python scripts/fetch_reviews.py
 
+      - name: Refresh combined download statistics
+        id: totals
+        if: ${{ !cancelled() && steps.stats.outcome == 'success' }}
+        run: node scripts/generate-global-stats.js
+
       - name: Commit JSON
         if: ${{ !cancelled() && steps.stats.outcome != 'skipped' }}
         env:
+          TOTALS_RESULT: ${{ steps.totals.outcome }}
           REVIEW_RESULT: ${{ steps.reviews.outcome }}
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           # Stats are written atomically, even when only some dates succeeded.
           git add data/asc_history.json
+          if [ "$TOTALS_RESULT" = success ]; then
+            git add data/global_stats.json
+          else
+            git restore data/global_stats.json
+          fi
           if [ "$REVIEW_RESULT" = success ]; then
             git add data/asc_reviews.json
           else

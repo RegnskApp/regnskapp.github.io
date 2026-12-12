@@ -251,7 +251,7 @@ HISTORY = "data/asc_history.json"
 APP_ID = "6743946348"
 
 
-def pending_dates(days, today):
+def pending_dates(days, today, *, backfill=False):
     """Check the last seven dates, then cycle through older gaps without starving them."""
     recorded = [datetime.date.fromisoformat(row["report_date"]) for row in days]
     seen = set(recorded)
@@ -260,11 +260,9 @@ def pending_dates(days, today):
     start = max(min(seen), today - datetime.timedelta(days=365))
     missing = [today - datetime.timedelta(days=n) for n in range(1, (today-start).days+1)
                if today - datetime.timedelta(days=n) not in seen]
-    recent = [day for day in missing if (today-day).days <= 7]
-    older = [day for day in missing if (today-day).days > 7]
     # Check each older gap once per week. There may be no report for a day without sales.
-    return [day.isoformat() for day in recent + older if
-            (today-day).days <= 7 or day.weekday() == today.weekday()]
+    return [day.isoformat() for day in missing if
+            backfill or (today-day).days <= 7 or day.weekday() == today.weekday()]
 
 
 def fetch_report(session, day):
@@ -280,15 +278,25 @@ def fetch_report(session, day):
         },
         timeout=(10, 40),
     )
-    if response.status_code == 404 and "report is not available" in response.text.lower():
-        print(f"Report unavailable for {day}. Leaving this date open for a later run.")
-        return None
+    if response.status_code == 404:
+        # Distinguish known empty responses from a bad URL or an unknown API error.
+        detail = response.text.casefold()
+        if "there were no sales for the date specified" in detail:
+            print(f"{day}: Apple reported no sales. No entry added.")
+            return None
+        if "report is not available" in detail:
+            print(f"{day}: Report not available yet. Will retry.")
+            return None
     if response.status_code != 200:
-        raise RuntimeError(f"Sales report {day}: HTTP {response.status_code}")
+        raise RuntimeError(f"Apple HTTP {response.status_code}")
     raw = response.content
     if raw.startswith(b"\x1f\x8b"):
         raw = gzip.decompress(raw)
     return parse_report(day, raw.decode("utf-8-sig"))
+
+
+class NegativeUnits(ValueError):
+    """Hold the entire date for review without rejecting other daily reports."""
 
 
 def parse_report(day, sales_report_text):
@@ -319,16 +327,8 @@ def parse_report(day, sales_report_text):
         country_code = (row.get("Country Code") or "").strip() or "UNKNOWN"
         device = (row.get("Device") or "").strip() or "UNKNOWN"
 
-        # Integrity check: abort on ANY negative units
         if units < 0:
-            negative_rows.append({
-                "product_type": product_type,
-                "units": units,
-                "country_code": country_code,
-                "device": device,
-                "title": (row.get("Title") or "").strip(),
-                "sku": (row.get("SKU") or "").strip(),
-            })
+            negative_rows.append(units)
             continue
 
         # Count only downloads/app units
@@ -344,15 +344,8 @@ def parse_report(day, sales_report_text):
     if not found_rows:
         raise ValueError(f"Empty sales report on {day}")
 
-    # Reject negative units for this date
     if negative_rows:
-        print("INTEGRITY CHECK FAILED: Negative units found in report. No update written.")
-        for r in negative_rows:
-            print(
-                f"  product_type={r['product_type'] or 'BLANK'} units={r['units']} "
-                f"country={r['country_code']} device={r['device']} title={r['title']} sku={r['sku']}"
-            )
-        raise ValueError(f"Negative units on {day}")
+        raise NegativeUnits(f"{len(negative_rows)} negative row(s), sum {sum(negative_rows)}")
 
     # Integrity check: totals must match breakdown sums
     sum_by_country = sum(int(v) for v in downloads_by_country_code.values())
@@ -405,32 +398,55 @@ def main():
     with open(HISTORY, encoding="utf-8") as f:
         history = json.load(f)
     today = datetime.datetime.now(datetime.timezone.utc).date()
-    dates = pending_dates(history["days"], today)
+    dates = pending_dates(history["days"], today,
+                          backfill=os.getenv("ASC_BACKFILL") == "true")
+    checked = 0
+    unavailable = 0
     added = 0
+    held = []
     errors = []
     with requests.Session() as session:
         retry = Retry(total=2, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504],
                       allowed_methods={"GET"}, raise_on_status=False)
         session.mount("https://", HTTPAdapter(max_retries=retry))
         for day in dates:
+            checked += 1
             try:
                 entry = fetch_report(session, day)
+            except NegativeUnits as error:
+                held.append(day)
+                print(f"::warning::Apple report {day} held for review ({error}). "
+                      "No data recorded for this date.")
+                continue
             except (ValueError, RuntimeError, OSError, EOFError, csv.Error) as error:
                 print(f"::error::Sales report {day}: {error}")
                 errors.append(day)
                 if isinstance(error, (RuntimeError, requests.RequestException)):
                     break
                 continue
-            if entry is not None:
-                history["days"].append(entry)
-                added += 1
-                print(f"{day}: {entry['total_units']} downloads")
+            if entry is None:
+                unavailable += 1
+                continue
+            history["days"].append(entry)
+            added += 1
+            print(f"{day}: {entry['total_units']} downloads")
     if added:
         recalculate(history)
         with open(HISTORY + ".tmp", "w", encoding="utf-8") as f:
             json.dump(history, f, indent=2, ensure_ascii=False)
         os.replace(HISTORY + ".tmp", HISTORY)
-    print(f"Checked {len(dates)} candidates. Added {added} reports. Total: {history['total_units_all_time']}")
+    print(f"Checked {checked}/{len(dates)} candidate dates. Added {added} reports. "
+          f"No report: {unavailable}. Held: {len(held)}. Total: {history['total_units_all_time']}")
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            print("### App Store Connect", file=out)
+            print(f"Checked {checked}/{len(dates)} dates · Imported {added} · "
+                  f"No report {unavailable} · Held {len(held)} · Errors {len(errors)}", file=out)
+            print(f"\nTotal first-time downloads: **{history['total_units_all_time']}**", file=out)
+            if held:
+                print("\n**Excluded due to negative units:** " + ", ".join(held), file=out)
+            if errors:
+                print("\n**Errors:** " + ", ".join(errors), file=out)
     if errors:
         raise SystemExit(1)
 
