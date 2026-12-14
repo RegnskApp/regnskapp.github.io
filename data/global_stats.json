@@ -1,7 +1,7 @@
 {
-  "total_downloads": 2923,
+  "total_downloads": 2924,
   "countries": 102,
-  "last_updated": "2026-12-13",
+  "last_updated": "2026-12-14",
   "top_10": [
     {
       "country": "United States",
@@ -41,7 +41,7 @@
     {
       "country": "Germany",
       "code": "de",
-      "downloads": 54
+      "downloads": 55
     },
     {
       "country": "Canada",

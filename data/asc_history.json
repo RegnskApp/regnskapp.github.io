@@ -1,6 +1,6 @@
 {
-  "last_data_update": "2026-12-11",
-  "total_units_all_time": 2629,
+  "last_data_update": "2026-12-12",
+  "total_units_all_time": 2630,
   "total_country_downloaded_all_time": 90,
   "total_per_country": {
     "United States": 717,
@@ -9,7 +9,7 @@
     "Norway": 119,
     "Saudi Arabia": 111,
     "United Arab Emirates": 61,
-    "Germany": 51,
+    "Germany": 52,
     "Canada": 49,
     "United Kingdom": 47,
     "India": 41,
@@ -3366,6 +3366,19 @@
       },
       "skipped_units_by_product_type": {
         "3F – Redownload (Universal, excl. tvOS)": 2
+      }
+    },
+    {
+      "report_date": "2026-12-12",
+      "total_units": 1,
+      "sales_by_country": {
+        "DE": 1
+      },
+      "sales_by_device": {
+        "iPhone": 1
+      },
+      "skipped_units_by_product_type": {
+        "3F – Redownload (Universal, excl. tvOS)": 1
       }
     }
   ]
