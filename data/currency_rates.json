@@ -1,7 +1,7 @@
 {
   "disclaimer": "Usage subject to terms: https://openexchangerates.org/terms",
   "license": "https://openexchangerates.org/license",
-  "timestamp": 1798250405,
+  "timestamp": 1798275605,
   "base": "USD",
   "rates": {
     "AED": 3.6725,
@@ -24,7 +24,7 @@
     "BOB": 11.674531,
     "BRL": 5.6493,
     "BSD": 1,
-    "BTC": 0.00002001292,
+    "BTC": 0.000020359583,
     "BTN": 92.977133,
     "BWP": 14.470171,
     "BYN": 3.002998,
