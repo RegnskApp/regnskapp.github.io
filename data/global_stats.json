@@ -1,7 +1,7 @@
 {
-  "total_downloads": 2940,
+  "total_downloads": 2944,
   "countries": 102,
-  "last_updated": "2026-12-31",
+  "last_updated": "2027-01-01",
   "top_10": [
     {
       "country": "United States",
@@ -31,7 +31,7 @@
     {
       "country": "India",
       "code": "in",
-      "downloads": 67
+      "downloads": 68
     },
     {
       "country": "United Arab Emirates",
